@@ -1,0 +1,23 @@
+# 更新日志
+
+## v1.0.0-mali（2026-12-19）
+
+首个公开版本：AtlasVM 原版 APK 的 Mali 二改版，**只发布安装包与文档**。
+
+### 新增
+
+- Mali GPU 3D 后端：Vulkan ICD 从 Turnip 切换为 **panvk-kbase + panvk 兼容 shim**；
+- 保留原版 AtlasVM 全部功能与交互：原版 UI、`QemuDbusClient` 应用内显示、`QemuAudioPlayer` 音频、键鼠/文本输入、网络、镜像导入与配置向导；
+- 原版默认参数中的 `nvidia-gtx-1060,vgamem_mb=128,dxvk=on` 假显卡在 Mali 上可用，DXVK `vkCreateDevice` 成功；
+- 真机验证：Redmi Note 11T Pro+（天玑 8100 / Mali-G610 MC6 / Android 15 / KernelSU 3.0.0）上 Windows 7 **Aero 正常启用**。
+
+### 兼容性
+
+- 适用于带 Mali kbase 驱动（`/dev/mali0`）且被 panvk-kbase 支持的 Mali GPU 机型；已实测 Mali-G610；其他机型待验证，详见 `docs/COMPATIBILITY.md`。
+
+### 已知问题
+
+- 原版「Vulkan 检测」页仍以 Turnip 为探测目标（仅展示，不影响启动）；
+- QEMU 日志会出现 `KBASE_IOCTL_MEM_EXEC_INIT failed: Operation not permitted` 警告，实测不影响运行；
+- TCG 性能有限；系统省电策略可能杀后台；
+- 重签名包与官方版 AtlasVM 不能共存/覆盖安装。

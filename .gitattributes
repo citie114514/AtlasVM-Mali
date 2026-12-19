@@ -1,0 +1,5 @@
+* text=auto
+*.png binary
+*.apk binary
+*.md text eol=lf
+*.sh text eol=lf
