@@ -116,6 +116,32 @@ adb shell su -c 'ls -lZ /dev/mali0; getprop ro.product.model; getprop ro.board.p
 | logcat 出现 `FATAL EXCEPTION` / `java.lang.VerifyError` / `ClassNotFoundException` | 应用本身启动失败或 APK 校验失败：请从本仓库 Release 重新下载安装（不要自行修改 dex/重打包）。 |
 | `qemu-system-x86_64: -device nvidia-gtx-1060...` 相关 `Parameter 'driver' expects` / `unknown device` | 启动参数里的设备名或语法被改坏了：把启动配置恢复为原版默认参数（可删除 `vm-setup.properties` 或点恢复默认）。 |
 
+## 键盘 / 输入法问题（实测结论）
+
+### `dbus.log` 为空是正常的
+
+`dbus.log` 只是 `dbus-daemon-android` 的标准输出/错误，`dbus-daemon` 默认不记录正常的 D-Bus 方法调用；显示、音频、键盘/鼠标走的是 QEMU 与 App 在会话总线上的正常通信，不会写进 `dbus.log`。**不用因为 `dbus.log` 为空而判断 D-Bus 没工作**；要看 QEMU 是否起来，请看 `qemu.log`、`ps` 与画面是否显示。
+
+### 如何判断「键盘到底坏没坏」
+
+1. 在虚拟机显示页点右上角 **键盘图标**，弹出「键盘与快捷键」面板，按 **Esc** / **Bksp**：
+   - 实测 **Esc** 能关闭 Windows 7 的「运行」对话框、**Bksp** 能删除输入框字符 → 说明 QEMU D-Bus `org.qemu.Display1.Keyboard` 与 guest USB 键盘链路正常；
+2. 也可用 QEMU 的 HMP 监视器做对照（仅排查用，`-monitor tcp:127.0.0.1:4444` 由原版启动参数启用）：
+   `sendkey meta_l-r` 能打开 Win7「运行」，`sendkey a` 等能输入字符 → 证明 guest 键盘/输入路由正常。
+
+### 已知问题：手机输入法打字没有反应（原版 AtlasVM 输入层的限制，与 Mali GPU 二改无关）
+
+- 点「显示键盘」调出的 Android 输入法：原版 `KeyboardDisplayView` 的 `InputConnection` 中 `setComposingText()` 直接返回 `true` 且**不发送**任何按键，只有 `commitText()`（上屏/确认候选）才会调用 `sendTextToGuest()`；
+- `sendTextToGuest()` 用 `KeyCharacterMap.getEvents(char)` 把字符转成 Android 按键事件；**中文、表情等无法映射到键位的字符会被跳过**（应用内日志会出现「有 N 个输入字符无法转换为 QEMU 键盘按键，已跳过」）；因此中文输入法在 guest 内没有任何反应属于原版实现限制；
+- 即使 ASCII，`adb input keyevent` / `input text` 走应用内 `dispatchGuestKeyEvent` 路径在实测中也未能在 guest 文本框产生字符，而「键盘与快捷键」面板的 Esc / Bksp 等（直接走 `sendTap → D-Bus Keyboard.Press`）有效——说明问题在应用的 Android 键盘/文本输入路径，不在 QEMU 或 guest；
+- 另外，若 guest 当前前台窗口不是文本输入框（例如停在「计算机 / 系统属性」窗口），打字本来也不会有文字出现；请先在 guest 里打开 **记事本（notepad）** 或点中地址栏/搜索框再测试。
+
+### 临时可用办法
+
+1. **快捷按键面板**：显示页右上角键盘图标 →「键盘与快捷键」面板里的 **Esc / Tab / Enter / Bksp / Del / F1–F12 / 方向键 / Home / End** 等按键可用；
+2. **guest 内屏幕键盘**：用鼠标点击 guest 内「开始 → 所有程序 → 附件 → Tablet PC → 屏幕键盘」，或在 Win7「运行」里输入 `osk.exe`（可用 HMP 或在 guest 内鼠标操作打开），然后用触摸/鼠标点屏幕键盘输入文字；中文输入可在 guest 内启用 Windows 自带中文输入法/软键盘；
+3. 若连面板按键也没反应：检查 guest 设备管理器里是否有「USB 输入设备 / HID Keyboard Device」且无黄色感叹号；可尝试把启动参数里的 `usb-kbd` 那两行去掉，让 QEMU 回退到内置 PS/2 键盘后重启虚拟机（属于待验证的排障项，不能解决 IME 中文映射问题）。
+
 ## 提交 Issue 时请附上
 
 1. 机型 / SoC / GPU / Android 版本 / root 管理器与版本；

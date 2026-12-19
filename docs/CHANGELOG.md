@@ -13,7 +13,7 @@
 
 ### 兼容性
 
-- 适用于带 Mali kbase 驱动（`/dev/mali0`）且被 panvk-kbase 支持的 Mali GPU 机型；已实测 Mali-G610；其他机型待验证，详见 `docs/COMPATIBILITY.md`。
+- 当前 panvk-kbase 驱动（funnymdzz CSF v10）仅支持 **Mali-G610 / Mali-G710**；已实测 Mali-G610（天玑 8100），其他 Mali/天玑（如 Immortalis-G715/G720/G925）不支持。详见 `docs/COMPATIBILITY.md`。
 
 ### 已知问题
 
@@ -21,3 +21,4 @@
 - QEMU 日志会出现 `KBASE_IOCTL_MEM_EXEC_INIT failed: Operation not permitted` 警告，实测不影响运行；
 - TCG 性能有限；系统省电策略可能杀后台；
 - 重签名包与官方版 AtlasVM 不能共存/覆盖安装。
+- 原版 AtlasVM 的手机输入法/文本输入路径存在限制：中文等无法映射为键位的字符会被跳过、composing 中的内容不发送；实测「键盘与快捷键」面板的 Esc/Bksp 等可用。详见 `docs/LOGS.md`。

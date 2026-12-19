@@ -40,7 +40,7 @@ panvk 兼容 shim（libvulkan_panvk_shim.so）
 panvk-kbase（libvulkan_panfrost_kbase.so，Mesa panvk 的 kbase 后端）
    │  /dev/mali0（Mali kbase ioctl）
    ▼
-Mali GPU（实测 Mali-G610 MC6）
+Mali GPU（当前 panvk-kbase 驱动支持 CSF v10 的 Mali-G610 / G710；实测 Mali-G610 MC6）
 ```
 
 同时：

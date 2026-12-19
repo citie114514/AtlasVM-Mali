@@ -202,18 +202,19 @@ AtlasVM 应用进程（uid 10284）
 
 ## 适配范围：Mali 都能用吗？联发科站起来了吗？
 
-**能复用的条件（理论上）：**
+**能复用的条件：**
 
 1. 设备为 Android arm64，GPU 是 **Mali**；
-2. SoC 内核使用 **Mali kbase**（`/dev/mali0` 存在且 root 可访问；联发科天玑中高端、三星 Exynos、Google Tensor 等部分 Mali 机型属于这一类）；
-3. 该 GPU 被 **Mesa panvk（kbase 后端）** 支持——当前 panvk-kbase 主要覆盖较新的 Mali Valhall / CSF 系列（如 Mali-G610、G710、G715 等），具体以 funnymdzz 的驱动发布说明为准；
-4. 内核接口版本与 kbase 驱动兼容（不同厂商内核版本、补丁差异可能导致 ioctl 不兼容）。
+2. SoC 内核使用 **Mali kbase**（`/dev/mali0` 存在且 root 可访问）；
+3. 该 GPU 被当前使用的 **panvk-kbase** 驱动支持——**funnymdzz 只提供了 CSF v10 的驱动，对应 Mali-G610 与 Mali-G710**（并非所有 Mali，也并非所有天玑）；
+4. Root 可用 `su -c`（AtlasVM 以 root 启动 QEMU 与 dbus-daemon），且内核 kbase 接口版本与该驱动兼容。
 
 **已知限制：**
 
-- 老一代 Mali（Utgard/Midgard 等）、内核里不是 kbase 的机型、被厂商内核隐藏或禁用 `/dev/mali0` 的机型，**大概率不能用**；
-- 联发科 **天玑 8100（Mali-G610 MC6）已实测跑通**；其他天玑/Exynos/Tensor 机型属于「理论可行、待验证」，欢迎反馈日志；
-- 因此本文不说「全 Mali 通用」，也不说「联发科全系起飞」——准确说法是：**Mali kbase + panvk-kbase 支持的 Mali GPU 机型可以复用这套方案**。
+- **不是所有天玑都支持**：当前驱动覆盖的只有 **Mali-G610（如天玑 8100 / 8200）与 Mali-G710（如天玑 9000）**；天玑 9200 / 9300 / 9400 等采用 Immortalis-G715 / G720 / G925 的机型**不在当前 CSF v10 驱动支持范围**，不能套用本方案；
+- 非 G610/G710 的 Mali（如老 Helio 的 Mali-G52/G57/G76、Immortalis 系列等）目前也不被该驱动支持；老 Utgard/Midgard、非 kbase 内核、被厂商禁用 `/dev/mali0` 的机型同样不行；
+- 已实测：**天玑 8100（Mali-G610 MC6）**；其他 G610/G710 机型（如天玑 8200、天玑 9000、部分 Exynos/Tensor 的 G710 设备）属于同一 GPU 范围内的「理论可行、待验证」，还需内核 kbase 兼容；
+- 因此准确说法是：**当前只支持 Mali-G610 / Mali-G710（CSF v10）+ kbase 的机型**，不是「全 Mali 通用」，更不是「联发科全系起飞」。
 
 **关于「全网第一」**：Mali + panvk + DXVK 跑 Direct3D 并非我们首创（社区已有 DroidDeck Mali / Winlator 等基于 Mali 的显卡方案与探索，本项目也参考了 DroidDeck Mali 的发布形态）。本项目所做的是把 panvk-kbase 后端接到 **AtlasVM** 这个闭源应用上，并保留它的原版 UI、D-Bus 显示与音频链路。据我们所知，目前还没有公开的 AtlasVM Mali 二改版本；但「全网第一」无法严格核实，因此文档中不使用该表述。
 
@@ -225,6 +226,7 @@ AtlasVM 应用进程（uid 10284）
 - 系统省电策略可能杀掉后台/虚拟机，建议：允许自启动、电池策略设为「无限制」、使用期间保持前台；
 - 这是重签名二改包，**无法直接覆盖安装官方版 AtlasVM**；卸载重装后需重新授权 root；
 - 仅支持 arm64 Android；Windows 镜像、Root 管理器等第三方组件不随本仓库分发（改版 VM3D 驱动见 Release 附件）。
+- **键盘 / 输入法（原版 AtlasVM 限制）**：手机输入法（尤其拼音/中文）打字可能没有任何反应——原版只把 `commitText` 上屏且能映射为键位的字符转成按键（中文等字符无法映射会被跳过），组词 composing 中的内容不发送；实测「键盘与快捷键」面板的 Esc/Tab/Enter/Bksp/F1~F12/方向键可用。详见 [docs/LOGS.md](docs/LOGS.md#键盘--输入法问题实测结论)。
 
 ## 查看日志 / 启动失败排查
 

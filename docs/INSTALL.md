@@ -1,6 +1,6 @@
 # 安装与首次使用
 
-本文以实测环境为准：**Redmi Note 11T Pro+（xagapro / 天玑 8100 / Mali-G610 MC6 / Android 15 / KernelSU 3.0.0「SukiSU Nova」）**。其他 Mali kbase 机型流程类似，详见 [COMPATIBILITY.md](COMPATIBILITY.md)。
+本文以实测环境为准：**Redmi Note 11T Pro+（xagapro / 天玑 8100 / Mali-G610 MC6 / Android 15 / KernelSU 3.0.0「SukiSU Nova」）**。其他 Mali-G610 / Mali-G710（当前驱动仅支持这两款，CSF v10）且内核为 kbase 的机型流程类似，详见 [COMPATIBILITY.md](COMPATIBILITY.md)。
 
 ## 0. 前置条件
 
