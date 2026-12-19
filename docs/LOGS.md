@@ -118,6 +118,8 @@ adb shell su -c 'ls -lZ /dev/mali0; getprop ro.product.model; getprop ro.board.p
 
 ## 键盘 / 输入法问题（实测结论）
 
+> **v1.1.0-beta 更新**：下文的「手机输入法打字没有反应」是 **v1.0.0 原版 AtlasVM 输入层**的限制。v1.1.0-beta 已重写输入层：IME `setComposingText`/`commitText` 按 composing 差异增量发送，`sendTextToGuest` 直接按 ASCII→QEMU qnum（含 Shift/数字/符号/空格/回车/Tab/退格）发送。实测讯飞输入法英文模式点击 `a` 能把字符送入 Win7「运行」框；**中文/表情等非 ASCII 仍无法用手机输入法直接上屏**，请将手机输入法切英文后在 guest 内用拼音输入法（或 guest 屏幕键盘）。
+
 ### `dbus.log` 为空是正常的
 
 `dbus.log` 只是 `dbus-daemon-android` 的标准输出/错误，`dbus-daemon` 默认不记录正常的 D-Bus 方法调用；显示、音频、键盘/鼠标走的是 QEMU 与 App 在会话总线上的正常通信，不会写进 `dbus.log`。**不用因为 `dbus.log` 为空而判断 D-Bus 没工作**；要看 QEMU 是否起来，请看 `qemu.log`、`ps` 与画面是否显示。

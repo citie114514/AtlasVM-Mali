@@ -12,6 +12,8 @@
 </div>
 
 > 实测设备：Redmi Note 11T Pro+（xagapro / 天玑 8100 / Mali-G610 MC6 / Android 15 / KernelSU 3.0.0）。
+>
+> **测试版 v1.1.0-beta 已发布**：修复输入法/软键盘 ASCII 输入（composing 增量发送 + 自研 ASCII→QEMU qnum 映射）；中文等非 ASCII 仍需手机输入法切英文后在 guest 内启用输入法。见 [Releases](https://github.com/citie114514/AtlasVM-Mali/releases/tag/v1.1.0-mali-beta)。
 
 ## 这是什么
 
@@ -34,7 +36,7 @@
 | DXVK（D3D9/D3D10/D3D11 → Vulkan） | ✅ 已启用 | 日志确认 `vkCreateDevice` 成功（DXVK 请求的 48 个扩展经 shim 过滤为 34 个） |
 | 原版应用内显示（D-Bus Display） | ✅ | 原版 `QemuDbusClient` 未改动 |
 | 原版音频通道（D-Bus Audio → AudioTrack） | ✅ 通路工作 | 原版 `QemuAudioPlayer` + intel-hda + dbus 音频 |
-| 原版键鼠 / 文本输入 | ✅ 未改动 | 原版 `usb-kbd` / `usb-tablet` 与输入分发逻辑 |
+| 原版键鼠 / 文本输入 | ✅ 键鼠正常；v1.1.0-beta 修复 IME 文本 | 原版 `usb-kbd` / `usb-tablet` 未改；v1.1.0-beta 重写 ASCII/IME composing 输入路径 |
 | 原版网络（e1000 + user NAT） | ✅ 未改动 | 使用原版默认网络配置与内置 DNS |
 | 配置/镜像管理 / 部署运行时 | ✅ 原版功能 | 仅绕过 APK 内运行时压缩包的哈希校验以允许内置 Mali 运行时 |
 
@@ -184,17 +186,18 @@ AtlasVM 应用进程（uid 10284）
 - **改版 VM3D 驱动**：本仓库 Release 已附带（`VM3D-modified-driver.zip` / `VM3D-modified-driver.7z`，见下方附件表）；
 - 首次安装约占用 4 GB 以上存储（运行时 ~110 MB + APK ~63 MB + 镜像）。
 
-### 发行版附件（v1.0.0-mali）
+### 发行版附件（v1.0.0-mali / v1.1.0-mali-beta）
 
 | 附件 | 大小 | SHA-256 | 说明 |
 |---|---|---|---|
+| [`AtlasVM-Mali-v1.1.0-beta.apk`](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.1.0-mali-beta/AtlasVM-Mali-v1.1.0-beta.apk) | 63,134,711 B | `f468b8d24d5232b297f968623a625b20a686ba120aba8506f2ce29d051a4a56f` | **测试版**：输入层修复——IME `setComposingText`/`commitText` 增量发送 + 自研 ASCII→QEMU qnum 键位映射（新增 `classes5.dex` / `MaliInputHelper`）；英文/数字/符号软键盘可输入 guest；中文等非 ASCII 仍需 guest 内输入法；内部版本号沿用 `1.0.0 (10)` |
 | [`AtlasVM-Mali-v1.0.0.apk`](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.0.0-mali/AtlasVM-Mali-v1.0.0.apk) | 63,134,653 B | `d2cf4b5676b53cae4d7c0953106b75d522db2ec087a93f4d9c51ae80bc361a48` | Mali 二改版安装包 |
 | [`VM3D-modified-driver.zip`](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.0.0-mali/VM3D-modified-driver.zip) | 55,973,418 B | `15c1f2b2911ccc2a545a406465b548089490ba7dbc180c37806a2d9d4c5bd60b` | 改版 VM3D 驱动（改过 INF 的 VMware SVGA 3D 驱动，`vm3d.inf` 含 `PCI\VEN_10DE&DEV_1C03`；`VM3D/W64` 供 Win7 x64 使用）；ZIP 便于 Win7 直接解压 |
 | [`VM3D-modified-driver.7z`](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.0.0-mali/VM3D-modified-driver.7z) | 32,786,337 B | `426c30ba018beadde093bfaa8d98a1824296a0bd6977aa6b90450209ef6c7765` | 同上驱动（原始 7z 包，同样 82 个文件），体积更小 |
 
 ### 三步启动
 
-1. **下载**：到 [Releases](https://github.com/citie114514/AtlasVM-Mali/releases/tag/v1.0.0-mali) 下载 `AtlasVM-Mali-v1.0.0.apk` 与 `VM3D-modified-driver.zip`（或直接使用仓库内 [`release/AtlasVM-Mali-v1.0.0.apk`](release/AtlasVM-Mali-v1.0.0.apk)，SHA-256 见 [`release/SHA256SUMS.txt`](release/SHA256SUMS.txt)）。安装 APK；若手机已装官方版 AtlasVM，因签名不同需先卸载官方版。
+1. **下载**：到 [Releases](https://github.com/citie114514/AtlasVM-Mali/releases) 下载 APK（推荐测试版 [`AtlasVM-Mali-v1.1.0-beta.apk`](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.1.0-mali-beta/AtlasVM-Mali-v1.1.0-beta.apk) 或稳定版 `AtlasVM-Mali-v1.0.0.apk`）与 `VM3D-modified-driver.zip`；仓库内也在 `release/` 放有同名文件，SHA-256 见 [`release/SHA256SUMS.txt`](release/SHA256SUMS.txt)。安装 APK；若手机已装官方版 AtlasVM，因签名不同需先卸载官方版。
 2. **授予 root**：打开 AtlasVM，在 SukiSU Nova / KernelSU / Magisk 的「超级用户」中允许 AtlasVM 的 root 请求（实测需在 SukiSU Nova 里手动打开它的「超级用户」开关）；首次可能需要在应用内完成「部署环境」并选择/导入 Windows 镜像。
 3. **启动**：保持原版默认启动参数，主页点「启动虚拟机」→ 等待 Windows 7 启动 → 点「进入」查看桌面。输入法图标在显示页角落，点开可向 guest 发送文本。
 
@@ -226,7 +229,7 @@ AtlasVM 应用进程（uid 10284）
 - 系统省电策略可能杀掉后台/虚拟机，建议：允许自启动、电池策略设为「无限制」、使用期间保持前台；
 - 这是重签名二改包，**无法直接覆盖安装官方版 AtlasVM**；卸载重装后需重新授权 root；
 - 仅支持 arm64 Android；Windows 镜像、Root 管理器等第三方组件不随本仓库分发（改版 VM3D 驱动见 Release 附件）。
-- **键盘 / 输入法（原版 AtlasVM 限制）**：手机输入法（尤其拼音/中文）打字可能没有任何反应——原版只把 `commitText` 上屏且能映射为键位的字符转成按键（中文等字符无法映射会被跳过），组词 composing 中的内容不发送；实测「键盘与快捷键」面板的 Esc/Tab/Enter/Bksp/F1~F12/方向键可用。详见 [docs/LOGS.md](docs/LOGS.md#键盘--输入法问题实测结论)。
+- **键盘 / 输入法**：**v1.1.0-beta 已修复 ASCII/英文软键盘输入**——`setComposingText`/`commitText` 按 composing 差异增量发送、`sendTextToGuest` 直接做 ASCII→QEMU qnum 映射（实测讯飞输入法英文模式点 `a` 能输入 Win7「运行」框，硬件/ADB 按键与「键盘与快捷键」面板也正常）。**中文/表情等非 ASCII 字符仍不能通过手机输入法直接上屏**（无对应键位）：请把手机输入法切到英文、在 guest 内启用/安装中文输入法用拼音输入，或使用 guest 屏幕键盘。v1.0.0 稳定版仍是旧输入层（仅 `commitText`+KeyCharacterMap）。详见 [docs/LOGS.md](docs/LOGS.md#键盘--输入法问题实测结论)。
 
 ## 查看日志 / 启动失败排查
 
