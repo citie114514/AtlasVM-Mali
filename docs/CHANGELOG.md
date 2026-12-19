@@ -1,5 +1,16 @@
 # 更新日志
 
+## v1.2.0-mali-beta（2026-12-19）测试版：高级设置 + Vulkan 检测修复
+
+- **自定义 QEMU 参数**：在「虚拟机设置」页顶部新增「Mali 高级设置」开关栏；点击文字打开对话框，可编辑追加到原版启动参数末尾的自定义参数（逐行 argv，`#` 注释）。最终参数会写入 `files/qemu-start-args.conf`，重启虚拟机后生效。
+- **多 CD-ROM（多 ISO）**：对话框内 CD-ROM ISO 改为多行列表（每行一个路径），「查找并添加 ISO...」扫描 `/sdcard`、`/storage`、`/data/local/tmp` 并追加。`augmentStartupArgs()` 生成：第 1 个 `if=ide,index=2,media=cdrom,readonly=on`，第 2 个 `index=3`，第 3 个起自动追加 `ich9-ahci,id=mali_ahci` 并以 `ide-cd,drive=mali_cdN,bus=mali_ahci.N` 挂载；路径逗号转义 `,,`；重复项去重。
+- **总开关**：开关栏右侧 `Switch`，状态写 `files/mali-enabled`（默认开）；关闭时 `augmentStartupArgs` 直接返回原版参数。
+- **Vulkan 检测修复（Mali 专用）**：`QemuEnvironment.detectVulkan()` 由写死的 `icd/turnip.json` 改为 `icd/panvk_shim.json`，并同时设置 `VK_ICD_FILENAMES` 与 `VK_DRIVER_FILES`；界面文案「运行内置 Turnip Vulkan 摘要检测」改为「运行内置 Mali panvk Vulkan 摘要检测」。
+- 入口内置进原版「虚拟机设置」页（`onOpenVmConfigurationRequested` 调用 `MaliExtras.onVmSettings`）；离开页面回主页时 `showHomePage` 调用 `MaliExtras.hideOverlay` 移除开关栏。
+- 新增/更新 `classes5.dex` 的 `MaliExtras`（开关栏、对话框、`buildAugmentedArgs`），并保留 `MaliInputHelper`（v1.1.0 输入修复）。
+- 测试：MuMu 模拟器（Android 15 / x86_64 / root）上验证——「虚拟机设置」页出现开关栏（Switch checked=true）；点击文字弹出对话框；输入 `-smp`/`4` 与两行 ISO 保存后，`files/mali-extra-args.conf` 与 `files/mali-cdrom.path`（两行）正确写入；点开关后 `mali-enabled=false`；返回主页开关栏消失。`buildAugmentedArgs` 纯函数在 PC JVM 上验证输出（enabled/disabled、注释、重复、逗号转义、AHCI 追加）。
+- 已知：`-drive … if=ide,index=3` 与 `ich9-ahci` 的挂载组合未在真机 Win7 上实测；若个别镜像不认 AHCI 光驱，可只用前两个 IDE 光驱。APK 内部 versionCode/versionName 仍沿用 `1.0.0 (10)`。
+
 ## v1.1.0-mali-beta（2026-12-19）测试版：输入层修复
 
 - 重写 `MainActivity.sendTextToGuest`：不再依赖 `KeyCharacterMap.load(deviceId)`；直接按 ASCII → QEMU qnum（XT set1）映射发送，覆盖大小写字母（Shift=42）、数字、常用符号、空格、回车、Tab、退格；非 ASCII 字符跳过并在应用日志提示。

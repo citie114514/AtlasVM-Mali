@@ -75,6 +75,14 @@ AtlasVM 的假显卡枚举为 **NVIDIA GeForce GTX 1060（PCI `10de:1c03`）**�
 4. 点击画面角落的 **键盘图标** 可弹出输入区，向 guest 发送文字；触摸/鼠标操作由原版输入分发处理；
 5. 返回主页有「关机 / 重启」按钮；关机请尽量走 Windows 开始菜单的正常关机，避免磁盘损坏。
 
+### 自定义 QEMU 参数与多 CD-ROM（v1.2.0-beta）
+
+1. 主页点 **「虚拟机设置」** → 原版「虚拟机配置」页顶部会出现一条深色开关栏 **「Mali 高级设置：自定义 QEMU 参数 / 多 CD-ROM」**；
+2. 右侧 **Switch** 是总开关（默认开）；**点击文字**打开「AtlasVM-Mali 高级设置」对话框；
+3. 上半区每行写一个追加的 QEMU 参数（如 `-monitor` 换行 `none`），下半区每行写一个 ISO 路径（可多个）；「查找并添加 ISO...」会搜索 `/sdcard`、`/storage`、`/data/local/tmp` 下的 `*.iso` 并追加；
+4. 「保存」→ **重启虚拟机**生效。可在 root 下 `cat /data/user/0/com.luo.atlasvm.qemudbus/files/qemu-start-args.conf` 查看拼好的最终启动参数；
+5. 挂载规则：第 1 个 ISO → `if=ide,index=2,media=cdrom,readonly=on`；第 2 个 → `if=ide,index=3`；第 3 个起自动加 `-device ich9-ahci,id=mali_ahci` 并以 `-device ide-cd,drive=mali_cdN,bus=mali_ahci.N` 挂载；路径里的逗号会自动转义为 `,,`；「清空」清掉全部自定义参数与 ISO 列表。
+
 ### 关于启动参数
 
 保持 **原版默认启动参数** 即可（应用首次运行会自动填入）：

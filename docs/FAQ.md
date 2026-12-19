@@ -92,6 +92,19 @@ CPU 仍是 TCG 软件模拟，图形链路是 D3D → DXVK → 多层转译 → 
 - 另外请确认 guest 前台窗口确实有文本输入框（打开记事本或点中地址栏/搜索框）；停在「计算机/系统属性」窗口时打字本来就不会出现文字；
 - 临时方案：用「键盘与快捷键」面板的按键，或在 guest 内用鼠标打开 Windows 屏幕键盘（运行 `osk.exe`）并用触摸/鼠标输入；若连面板按键也无反应，可尝试去掉启动参数里的 `usb-kbd` 两行，改用 QEMU 内置 PS/2 键盘后重启虚拟机。
 
+### Q13.6：怎么自定义 QEMU 参数 / 挂多个 ISO？
+
+v1.2.0-beta 起：主页 →「虚拟机设置」→ 页面顶部出现「Mali 高级设置：自定义 QEMU 参数 / 多 CD-ROM」开关栏：
+
+- 右侧 Switch 是总开关（默认开），关闭后忽略自定义参数与光驱列表；
+- 点文字打开对话框：上半部分每行一个自定义 QEMU 参数（追加到启动参数末尾），下半部分每行一个 ISO 路径（可多个，「查找并添加 ISO...」可扫描并追加）；
+- 保存后**重启虚拟机**生效；可 `adb shell su -c 'cat /data/user/0/com.luo.atlasvm.qemudbus/files/qemu-start-args.conf'` 核对最终参数；
+- 挂载顺序：第 1 个 ISO 走 IDE 副通道主设备（`index=2`），第 2 个走从设备（`index=3`），第 3 个及以后自动加 `ich9-ahci` 控制器。若 guest 不认 AHCI 光驱，只用前两个 IDE 光驱即可。
+
+### Q13.7：VK 检测（设置 → VK 检测）还说找不到 Turnip Vulkan ICD？
+
+v1.2.0-beta 已修复：检测改用 Mali 的 `icd/panvk_shim.json`（`VK_ICD_FILENAMES` 与 `VK_DRIVER_FILES` 同时设置），按钮文案为「运行内置 Mali panvk Vulkan 摘要检测」。若仍失败，请看返回的错误信息并附 `qemu.log`。
+
 ### Q14：能否提供源码 / 补丁 / 构建脚本？
 
 不能。AtlasVM 原版闭源，本仓库只发布安装包与文档，不提供源码、二进制补丁或构建流程。

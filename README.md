@@ -13,7 +13,9 @@
 
 > 实测设备：Redmi Note 11T Pro+（xagapro / 天玑 8100 / Mali-G610 MC6 / Android 15 / KernelSU 3.0.0）。
 >
-> **测试版 v1.1.0-beta 已发布**：修复输入法/软键盘 ASCII 输入（composing 增量发送 + 自研 ASCII→QEMU qnum 映射）；中文等非 ASCII 仍需手机输入法切英文后在 guest 内启用输入法。见 [Releases](https://github.com/citie114514/AtlasVM-Mali/releases/tag/v1.1.0-mali-beta)。
+> **测试版 v1.2.0-beta 已发布**：① 自定义 QEMU 参数；② 多 CD-ROM（多 ISO）挂载；③ Vulkan 检测改为 Mali 专用（走 `icd/panvk_shim.json`，原版误查 `turnip.json`）；④ 入口内置进「虚拟机设置」页顶部的一条「Mali 高级设置」开关栏（点击文字打开编辑对话框，开关控制是否启用，重启虚拟机后生效）。
+>
+> v1.1.0-beta：修复输入法/软键盘 ASCII 输入（composing 增量发送 + 自研 ASCII→QEMU qnum 映射）；中文等非 ASCII 仍需手机输入法切英文后在 guest 内启用输入法。见 [Releases](https://github.com/citie114514/AtlasVM-Mali/releases)。
 
 ## 这是什么
 
@@ -186,10 +188,11 @@ AtlasVM 应用进程（uid 10284）
 - **改版 VM3D 驱动**：本仓库 Release 已附带（`VM3D-modified-driver.zip` / `VM3D-modified-driver.7z`，见下方附件表）；
 - 首次安装约占用 4 GB 以上存储（运行时 ~110 MB + APK ~63 MB + 镜像）。
 
-### 发行版附件（v1.0.0-mali / v1.1.0-mali-beta）
+### 发行版附件（v1.0.0-mali / v1.1.0-mali-beta / v1.2.0-mali-beta）
 
 | 附件 | 大小 | SHA-256 | 说明 |
 |---|---|---|---|
+| [`AtlasVM-Mali-v1.2.0-beta.apk`](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.2.0-mali-beta/AtlasVM-Mali-v1.2.0-beta.apk) | 63,138,807 B | `bb0edc77e0cdbedbca261830e3bce0644b8b282913ab107ae76f2ea51bd740b1` | **测试版**：自定义 QEMU 参数 + 多 CD-ROM（`classes5.dex` / `MaliExtras`）+ Vulkan 检测修复（Mali panvk ICD）；入口在「虚拟机设置」顶部「Mali 高级设置」开关栏；内部版本号沿用 `1.0.0 (10)` |
 | [`AtlasVM-Mali-v1.1.0-beta.apk`](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.1.0-mali-beta/AtlasVM-Mali-v1.1.0-beta.apk) | 63,134,711 B | `f468b8d24d5232b297f968623a625b20a686ba120aba8506f2ce29d051a4a56f` | **测试版**：输入层修复——IME `setComposingText`/`commitText` 增量发送 + 自研 ASCII→QEMU qnum 键位映射（新增 `classes5.dex` / `MaliInputHelper`）；英文/数字/符号软键盘可输入 guest；中文等非 ASCII 仍需 guest 内输入法；内部版本号沿用 `1.0.0 (10)` |
 | [`AtlasVM-Mali-v1.0.0.apk`](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.0.0-mali/AtlasVM-Mali-v1.0.0.apk) | 63,134,653 B | `d2cf4b5676b53cae4d7c0953106b75d522db2ec087a93f4d9c51ae80bc361a48` | Mali 二改版安装包 |
 | [`VM3D-modified-driver.zip`](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.0.0-mali/VM3D-modified-driver.zip) | 55,973,418 B | `15c1f2b2911ccc2a545a406465b548089490ba7dbc180c37806a2d9d4c5bd60b` | 改版 VM3D 驱动（改过 INF 的 VMware SVGA 3D 驱动，`vm3d.inf` 含 `PCI\VEN_10DE&DEV_1C03`；`VM3D/W64` 供 Win7 x64 使用）；ZIP 便于 Win7 直接解压 |
@@ -197,11 +200,24 @@ AtlasVM 应用进程（uid 10284）
 
 ### 三步启动
 
-1. **下载**：到 [Releases](https://github.com/citie114514/AtlasVM-Mali/releases) 下载 APK（推荐测试版 [`AtlasVM-Mali-v1.1.0-beta.apk`](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.1.0-mali-beta/AtlasVM-Mali-v1.1.0-beta.apk) 或稳定版 `AtlasVM-Mali-v1.0.0.apk`）与 `VM3D-modified-driver.zip`；仓库内也在 `release/` 放有同名文件，SHA-256 见 [`release/SHA256SUMS.txt`](release/SHA256SUMS.txt)。安装 APK；若手机已装官方版 AtlasVM，因签名不同需先卸载官方版。
+1. **下载**：到 [Releases](https://github.com/citie114514/AtlasVM-Mali/releases) 下载 APK（最新测试版 [`AtlasVM-Mali-v1.2.0-beta.apk`](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.2.0-mali-beta/AtlasVM-Mali-v1.2.0-beta.apk)，或 v1.1.0-beta / 稳定版 `AtlasVM-Mali-v1.0.0.apk`）与 `VM3D-modified-driver.zip`；仓库内也在 `release/` 放有同名文件，SHA-256 见 [`release/SHA256SUMS.txt`](release/SHA256SUMS.txt)。安装 APK；若手机已装官方版 AtlasVM，因签名不同需先卸载官方版。
 2. **授予 root**：打开 AtlasVM，在 SukiSU Nova / KernelSU / Magisk 的「超级用户」中允许 AtlasVM 的 root 请求（实测需在 SukiSU Nova 里手动打开它的「超级用户」开关）；首次可能需要在应用内完成「部署环境」并选择/导入 Windows 镜像。
 3. **启动**：保持原版默认启动参数，主页点「启动虚拟机」→ 等待 Windows 7 启动 → 点「进入」查看桌面。输入法图标在显示页角落，点开可向 guest 发送文本。
 
 > guest 内还需要安装**改版 VM3D 驱动**（见 [docs/INSTALL.md](docs/INSTALL.md#3-guest-内安装改版-vm3d-驱动)），否则 Windows 7 只会把假显卡当成「标准 VGA」，Aero 不会启用。
+
+### Mali 高级设置（v1.2.0-beta 起，位于「虚拟机设置」内）
+
+主页 →「虚拟机设置」打开原版「虚拟机配置」页，页顶会叠加一条深色开关栏 **「Mali 高级设置：自定义 QEMU 参数 / 多 CD-ROM」**：
+
+- **右侧开关**：总开关（默认开）；关闭后会忽略下面两项配置，按原版启动参数启动。状态保存在 `files/mali-enabled`，重启虚拟机后生效。
+- **点击文字**：打开「AtlasVM-Mali 高级设置」对话框：
+  - **自定义 QEMU 参数**：每行一个参数（按 `qemu-start-args.conf` 的逐行 argv 格式，例如 `-monitor` 换行 `none`），追加到原版启动参数末尾；`#` 开头为注释。
+  - **CD-ROM ISO 路径**：每行一个 ISO（可挂多个；`查找并添加 ISO...` 会列出 `/sdcard`、`/storage`、`/data/local/tmp` 下的 `*.iso` 并追加到列表）。第 1 个挂 IDE 副通道主设备（`if=ide,index=2,media=cdrom`），第 2 个挂从设备（`index=3`），第 3 个及以后自动添加 `ich9-ahci` 控制器并以 `ide-cd,bus=mali_ahci.N` 挂载（最多再挂 6 个）；路径中的逗号自动转义为 `,,`。
+  - 「保存」写入 `files/mali-extra-args.conf` / `files/mali-cdrom.path`，重启虚拟机后生效；「清空」清空两项配置。
+- 生成后的完整启动参数最终写入 `/data/user/0/com.luo.atlasvm.qemudbus/files/qemu-start-args.conf`，可直接 `cat` 核对。
+
+> 说明：该开关栏是用独立 Android 视图叠加在原版 Compose 页面顶部的（UI 风格与原版不统一），关闭「虚拟机设置」回到主页时自动移除。
 
 ## 适配范围：Mali 都能用吗？联发科站起来了吗？
 
@@ -224,7 +240,7 @@ AtlasVM 应用进程（uid 10284）
 ## 已知问题 / 限制
 
 - **性能**：CPU 仍是 QEMU TCG 软件模拟 x86_64，DXVK 再经 panvk 转译；能开 Aero 和运行老软件，但不要期待现代 3D 游戏帧率。性能取决于 SoC；
-- 原版界面里的「Vulkan 检测」页仍以 Turnip 为目标（只是展示，不影响实际启动）；
+- **Vulkan 检测（v1.2.0-beta 修复）**：原版「设置 → VK 检测」写死检查 `icd/turnip.json` 并调用 Turnip `vulkaninfo`（Mali 上会提示找不到 Turnip Vulkan ICD）；v1.2.0-beta 改为 **Mali 专用检测**——使用 `icd/panvk_shim.json`（`VK_ICD_FILENAMES`/`VK_DRIVER_FILES` 均指向它），界面按钮文案改为「运行内置 Mali panvk Vulkan 摘要检测」。
 - QEMU 日志中的 `MESA: warning: kbase: KBASE_IOCTL_MEM_EXEC_INIT failed: Operation not permitted` 在本次实测中不影响运行；
 - 系统省电策略可能杀掉后台/虚拟机，建议：允许自启动、电池策略设为「无限制」、使用期间保持前台；
 - 这是重签名二改包，**无法直接覆盖安装官方版 AtlasVM**；卸载重装后需重新授权 root；

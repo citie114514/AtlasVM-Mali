@@ -124,6 +124,13 @@ adb shell su -c 'ls -lZ /dev/mali0; getprop ro.product.model; getprop ro.board.p
 
 `dbus.log` 只是 `dbus-daemon-android` 的标准输出/错误，`dbus-daemon` 默认不记录正常的 D-Bus 方法调用；显示、音频、键盘/鼠标走的是 QEMU 与 App 在会话总线上的正常通信，不会写进 `dbus.log`。**不用因为 `dbus.log` 为空而判断 D-Bus 没工作**；要看 QEMU 是否起来，请看 `qemu.log`、`ps` 与画面是否显示。
 
+### 自定义参数 / 多 CD-ROM 不生效时看哪里
+
+- 开关是否打开：`adb shell su -c 'cat /data/user/0/com.luo.atlasvm.qemudbus/files/mali-enabled'`（`false` 表示总开关关闭；文件不存在 = 默认开）；
+- 最终启动参数：`adb shell su -c 'cat /data/user/0/com.luo.atlasvm.qemudbus/files/qemu-start-args.conf'`，确认自定义参数行与 `-drive file=…cdrom…` / `ich9-ahci` 行已出现；
+- 自定义参数写错时 QEMU 会在 `qemu.log` 报 `qemu-system-x86_64: -device …` / `invalid option` 等，修改后重启虚拟机；
+- v1.2.0-beta 起「设置 → VK 检测」使用 Mali 的 `icd/panvk_shim.json`（不再查 `turnip.json`），检测失败请附其返回文本与 `qemu.log`。
+
 ### 如何判断「键盘到底坏没坏」
 
 1. 在虚拟机显示页点右上角 **键盘图标**，弹出「键盘与快捷键」面板，按 **Esc** / **Bksp**：
