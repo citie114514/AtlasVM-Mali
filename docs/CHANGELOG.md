@@ -9,7 +9,7 @@
 - Mali GPU 3D 后端：Vulkan ICD 从 Turnip 切换为 **panvk-kbase + panvk 兼容 shim**；
 - 保留原版 AtlasVM 全部功能与交互：原版 UI、`QemuDbusClient` 应用内显示、`QemuAudioPlayer` 音频、键鼠/文本输入、网络、镜像导入与配置向导；
 - 原版默认参数中的 `nvidia-gtx-1060,vgamem_mb=128,dxvk=on` 假显卡在 Mali 上可用，DXVK `vkCreateDevice` 成功；
-- 真机验证：Redmi Note 11T Pro+（天玑 8100 / Mali-G610 MC6 / Android 15 / KernelSU 3.0.0）上 Windows 7 **Aero 正常启用**。
+- 实测环境：Redmi Note 11T Pro+（天玑 8100 / Mali-G610 MC6 / Android 15 / KernelSU 3.0.0）；Release 附件附带**改版 VM3D 驱动**（`VM3D-modified-driver.zip` / `.7z`，82 个文件，`vm3d.inf` 含 `10de:1c03`）。
 
 ### 兼容性
 

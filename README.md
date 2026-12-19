@@ -24,7 +24,7 @@
 - 原版默认的 `nvidia-gtx-1060,vgamem_mb=128,dxvk=on` 假显卡参数保持不变，guest 内 DXVK 的 Direct3D 调用经 panvk-kbase 落到 `/dev/mali0`；
 - guest 内配合改版 VM3D（改过 INF 的 VMware SVGA 3D 驱动）让 Windows 7 认出 NVIDIA GTX 1060，从而具备启用桌面窗口管理器（DWM）/ Aero 的条件。
 
-**本仓库只发布安装包和文档，不包含源码，也不提供补丁脚本**：AtlasVM 本身闭源、未开放源码，本项目是它的修改版分发仓库，而非开源项目。
+**本仓库只发布安装包、改版 VM3D 驱动附件和文档，不包含源码，也不提供补丁脚本**：AtlasVM 本身闭源、未开放源码，本项目是它的修改版分发仓库，而非开源项目。
 
 ## 实测状态
 
@@ -70,7 +70,7 @@ panvk-kbase（libvulkan_panfrost_kbase.so；Mesa 26.2.0-devel；funnymdzz/mesa k
 | GPU | Mali-G610 MC6（Valhall 架构，6 核） |
 | 内核驱动 | Mali **kbase**，设备节点 `/dev/mali0`（实测 `crw-rw-rw- system graphics`，major 10 / minor 113） |
 | Android | Android 15（API 35，HyperOS 底层），arm64-v8a |
-| Root | KernelSU 3.0.0（SukiSU Nova 管理器）；AtlasVM uid 10284，通过 `/system/bin/su -c` 以 uid 0 执行运行时与 QEMU |
+| Root | KernelSU 3.0.0（[KernelSU](https://github.com/tiann/KernelSU) / [SukiSU Nova](https://github.com/SukiSU-Nova/SukiSU-Nova) 管理器）；AtlasVM uid 10284，通过 `/system/bin/su -c` 以 uid 0 执行运行时与 QEMU |
 | 内存 | 设备可见 7.6 GB；guest 分配 1 GB |
 | Host 图形接口 | 不使用 Android EGL/Vulkan HAL；QEMU 直接在 glibc 进程内加载 `libvulkan.so.1` 与 glibc 版 panvk ICD |
 
@@ -79,7 +79,7 @@ panvk-kbase（libvulkan_panfrost_kbase.so；Mesa 26.2.0-devel；funnymdzz/mesa k
 | 组件 | 说明 |
 |---|---|
 | 包名 / 版本 | `com.luo.atlasvm.qemudbus`，`1.0.0 (10)`，minSdk 26，targetSdk 35 |
-| UI | 原版 Jetpack Compose + Miuix 风格界面（主页/向导/配置/显示页） |
+| UI | 原版 [Jetpack Compose](https://github.com/androidx/androidx) + Miuix 风格界面（主页/向导/配置/显示页） |
 | 显示客户端 | `QemuDbusClient`：连接 QEMU 会话 D-Bus，作为 `org.qemu.Display1.Listener` 接收 `Scanout` / `Update` / `Disable` / `MouseSet` / `CursorDefine`，把原始 RGBA 帧缓冲画到应用内视图（**不是 VNC/SPICE**） |
 | 音频客户端 | `QemuAudioPlayer`：作为 `org.qemu.Display1.AudioOutListener` 接收 PCM，`AudioTrack` 播放 |
 | 输入 | 触摸/鼠标经 `QemuDbusClient` 输入方法送入 QEMU；显示页键盘图标 → `sendTextToGuest` / `dispatchGuestKeyEvent` 送入 guest |
@@ -92,9 +92,9 @@ panvk-kbase（libvulkan_panfrost_kbase.so；Mesa 26.2.0-devel；funnymdzz/mesa k
 
 | 组件 | 版本 / 配置 |
 |---|---|
-| QEMU | **11.1.93**（`QEMU emulator version 11.1.93 (v11.2.0-rc2-93-gfd780d5d30)`，AtlasVM 内置定制版，glibc aarch64） |
+| QEMU | **11.1.93**（`QEMU emulator version 11.1.93 (v11.2.0-rc2-93-gfd780d5d30)`，AtlasVM 内置定制版，glibc aarch64）；上游：[qemu/qemu](https://github.com/qemu/qemu)（官方仓库 [GitLab](https://gitlab.com/qemu-project/qemu)） |
 | 启动器 | `qemu-launcher`（aarch64 静态 ELF）→ exec `lib/ld-linux-aarch64.so.1 --library-path files/qemu/lib qemu-system-x86_64 …` |
-| D-Bus 守护 | `dbus-daemon-android`（Android 原生 ELF），配置 `qemu-session-bus.conf`，会话 socket：`cache/qemu-session-bus.sock`（`org.qemu.Display1.*`） |
+| D-Bus 守护 | `dbus-daemon-android`（[D-Bus](https://github.com/d-bus/dbus) 参考实现的 Android 原生 ELF），配置 `qemu-session-bus.conf`，会话 socket：`cache/qemu-session-bus.sock`（`org.qemu.Display1.*`） |
 | CPU 模拟 | `-accel tcg,thread=multi,split-wx=off,tlb-initial-entries=1024`；`-cpu Skylake-Client`；`-smp 6,cores=6,threads=1,sockets=1`（TCG 多线程，x86_64 指令由软件翻译） |
 | 主板 / 固件 | `-machine asus-z170-a,vmport=on,usb=on`；`-name AtlasVM-QEMU`；`-boot menu=on,splash-time=5000`；附 `host-battery`、`vgabios` 等固件 |
 | 内存 | `-m 1024`（1 GB），实际以 2× `mem-dimm,size=512M,slot=0/1,memory-type=ddr3,speed=2133` 呈现（Samsung / Micron SPD 信息） |
@@ -103,6 +103,7 @@ panvk-kbase（libvulkan_panfrost_kbase.so；Mesa 26.2.0-devel；funnymdzz/mesa k
 | 电源管理 | `-global ICH9-LPC.disable_s3=1`、`-global ICH9-LPC.disable_s4=1`（禁用 S3/S4） |
 | 监控口 | `-monitor tcp:127.0.0.1:4444,server,nowait`（HMP，仅本机） |
 | 运行时环境变量 | `VK_ICD_FILENAMES` / `VK_DRIVER_FILES = $QEMU_HOME/icd/panvk_shim.json`；`MESA_VK_WSI_HEADLESS_SWAPCHAIN=1`；`XDG_CACHE_HOME=$QEMU_HOME/.cache`；`SLIRP_RESOLV_CONF=$QEMU_HOME/resolv.conf`；仅 qemu-launcher 调用行带 `LD_PRELOAD=$QEMU_HOME/lib/libvulkan_panvk_shim.so` |
+| 运行时基础库 | glibc（[bminor/glibc](https://github.com/bminor/glibc)）、libstdc++ / libgcc（[gcc-mirror/gcc](https://github.com/gcc-mirror/gcc)）、zlib（[madler/zlib](https://github.com/madler/zlib)）、libpng（[pnggroup/libpng](https://github.com/pnggroup/libpng)）、libjpeg-turbo（[libjpeg-turbo/libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo)）、libgcrypt（[gpg/libgcrypt](https://github.com/gpg/libgcrypt)）、expat（[libexpat/libexpat](https://github.com/libexpat/libexpat)）、Pixman（[freedesktop/pixman](https://gitlab.freedesktop.org/pixman/pixman)）等 |
 
 ### 4. GPU / 图形栈（Mali 二改核心）
 
@@ -110,17 +111,17 @@ panvk-kbase（libvulkan_panfrost_kbase.so；Mesa 26.2.0-devel；funnymdzz/mesa k
 |---|---|---|
 | Guest 系统 | Windows 7 x64（SP1） | 镜像由用户自备（本仓库不分发） |
 | 虚拟显卡 | `nvidia-gtx-1060,vgamem_mb=128,dxvk=on`（`-vga none`） | 枚举为 NVIDIA GTX 1060，PCI ID **`10de:1c03`**；显存 128 MB；实际显示模型为 VMware SVGA 3D |
-| Guest 显卡驱动 | **改版 VM3D**（改过 INF 的 VMware SVGA 3D 驱动） | `vm3d.inf` 加入 `PCI\VEN_10DE&DEV_1C03` 等 NVIDIA/AMD 假卡 ID；安装后设备管理器显示 GTX 1060，DWM/Aero 可用 Direct3D 9 |
-| D3D → Vulkan | **DXVK 3.1.1**（AtlasVM 运行时内置） | `libdxvk_d3d9.so.0`、`libdxvk_d3d10core.so.0`、`libdxvk_d3d11.so.0`、`libdxvk_dxgi.so.0`、`libdxvk_d3d8.so.0` |
-| Vulkan Loader | `libvulkan.so.1`（AtlasVM 运行时内置，glibc） | 通过 ICD JSON 加载 `libvulkan_panvk_shim.so` |
-| 兼容层（shim） | `libvulkan_panvk_shim.so` + `icd/panvk_shim.json` | 作为 ICD 时拦截 `vkGetPhysicalDeviceFeatures(2)`，把 DXVK 必选的 Vulkan feature / pNext 链节点填 `true`；同时以 `LD_PRELOAD` 拦 `vkCreateDevice`，只保留 panvk 实际支持的扩展（实测 DXVK 请求 48 个 → 保留 34 个）并清零 pNext feature 链 |
-| 真实 Vulkan 驱动 | `libvulkan_panfrost_kbase.so` | Mesa panvk 的 **kbase 后端**；来自 **funnymdzz/mesa release `kbase-v0.1.2`**（`mesa-panvk-kbase-ubuntu2604_26.2.0.devel+git4e5323ef35dc-1_arm64.deb`，Mesa **26.2.0-devel**，glibc aarch64）；`vulkaninfo --summary` 识别为 `Mali-G610 MC6 / DRIVER_ID_MESA_PANVK` |
+| Guest 显卡驱动 | **改版 VM3D**（改过 INF 的 VMware SVGA 3D 驱动） | `vm3d.inf` 加入 `PCI\VEN_10DE&DEV_1C03` 等 NVIDIA/AMD 假卡 ID；安装后设备管理器显示 GTX 1060，DWM/Aero 可用 Direct3D 9。**下载：[VM3D-modified-driver.zip](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.0.0-mali/VM3D-modified-driver.zip) · [VM3D-modified-driver.7z](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.0.0-mali/VM3D-modified-driver.7z)** |
+| D3D → Vulkan | **DXVK 3.1.1**（AtlasVM 运行时内置） | [doitsujin/dxvk v3.1.1](https://github.com/doitsujin/dxvk/releases/tag/v3.1.1)；`libdxvk_d3d9.so.0`、`libdxvk_d3d10core.so.0`、`libdxvk_d3d11.so.0`、`libdxvk_dxgi.so.0`、`libdxvk_d3d8.so.0` |
+| Vulkan Loader | `libvulkan.so.1`（AtlasVM 运行时内置，glibc） | [KhronosGroup/Vulkan-Loader](https://github.com/KhronosGroup/Vulkan-Loader)（头文件 [Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers)）；通过 ICD JSON 加载 `libvulkan_panvk_shim.so` |
+| 兼容层（shim） | `libvulkan_panvk_shim.so` + `icd/panvk_shim.json`（本项目自研，闭源） | 作为 ICD 时拦截 `vkGetPhysicalDeviceFeatures(2)`，把 DXVK 必选的 Vulkan feature / pNext 链节点填 `true`；同时以 `LD_PRELOAD` 拦 `vkCreateDevice`，只保留 panvk 实际支持的扩展（实测 DXVK 请求 48 个 → 保留 34 个）并清零 pNext feature 链 |
+| 真实 Vulkan 驱动 | `libvulkan_panfrost_kbase.so` | Mesa panvk 的 **kbase 后端**；来自 **[funnymdzz/mesa release `kbase-v0.1.2`](https://github.com/funnymdzz/mesa/releases/tag/kbase-v0.1.2)**（`mesa-panvk-kbase-ubuntu2604_26.2.0.devel+git4e5323ef35dc-1_arm64.deb`，Mesa **26.2.0-devel**，glibc aarch64）；上游 [Mesa](https://gitlab.freedesktop.org/mesa/mesa)；`vulkaninfo --summary` 识别为 `Mali-G610 MC6 / DRIVER_ID_MESA_PANVK` |
 | 内核接口 | `/dev/mali0`（Mali kbase ioctl） | `KBASE_IOCTL_MEM_EXEC_INIT` 返回 EPERM 仅告警，不影响运行 |
 | 成功判据日志 | `[shim] real ICD loaded …` / `[shim] preload vkCreateDevice: asked 48 kept 34 -> 0` / `[shim] vkCreateDevice -> 0` | 记录在 `files/qemu/runtime/qemu.log` |
 
 ### 5. 显示链路
 
-`QEMU 帧缓冲` → `-display dbus` → 会话 D-Bus 上的 `org.qemu.Display1.Listener` → 原版 `QemuDbusClient`（Java）→ Android 应用内 View。显示页只有原版键盘图标，触摸/拖拽直接操作 guest。
+`QEMU 帧缓冲` → `-display dbus` → 会话 [D-Bus](https://github.com/d-bus/dbus) 上的 `org.qemu.Display1.Listener` → 原版 `QemuDbusClient`（Java）→ Android 应用内 View。显示页只有原版键盘图标，触摸/拖拽直接操作 guest。
 
 ### 6. 音频链路
 
@@ -135,7 +136,7 @@ Guest HDA（`-device intel-hda` + `-device hda-output,audiodev=audio0`）→ QEM
 
 ### 8. 网络链路
 
-Guest Intel `e1000`（Windows 7 自带驱动）→ QEMU `-device e1000,netdev=net0,romfile=`（缺省用内置选项 ROM）→ `-netdev user,id=net0`（QEMU slirp 用户态 NAT）→ Android 网络。DNS 由运行时 `resolv.conf`（`223.5.5.5`、`119.29.29.29`）经 `SLIRP_RESOLV_CONF` 注入。未配置端口转发，guest 可访问外网；外部不能直接连入 guest。
+Guest Intel `e1000`（Windows 7 自带驱动）→ QEMU（[qemu/qemu](https://github.com/qemu/qemu)）`-device e1000,netdev=net0,romfile=`（缺省用内置选项 ROM）→ `-netdev user,id=net0`（[libslirp](https://github.com/qemu/libslirp) 用户态 NAT）→ Android 网络。DNS 由运行时 `resolv.conf`（`223.5.5.5`、`119.29.29.29`）经 `SLIRP_RESOLV_CONF` 注入。未配置端口转发，guest 可访问外网；外部不能直接连入 guest。
 
 ### 9. 进程与文件布局
 
@@ -180,11 +181,20 @@ AtlasVM 应用进程（uid 10284）
 - **Root**（KernelSU / SukiSU / Magisk / APatch，需支持 `su -c`；实测 KernelSU 3.0.0 / SukiSU Nova）；
 - **建议 8 GB 内存**（实测设备总内存 7.6 GB，guest 分配 1 GB；内存太小容易杀后台导致虚拟机退出）；
 - 自备 **Windows 7 x64 镜像**（VMDK / VHD / qcow2 / raw，由应用选择导入或放到应用私有目录）；本仓库**不提供 Windows 镜像**；
+- **改版 VM3D 驱动**：本仓库 Release 已附带（`VM3D-modified-driver.zip` / `VM3D-modified-driver.7z`，见下方附件表）；
 - 首次安装约占用 4 GB 以上存储（运行时 ~110 MB + APK ~63 MB + 镜像）。
+
+### 发行版附件（v1.0.0-mali）
+
+| 附件 | 大小 | SHA-256 | 说明 |
+|---|---|---|---|
+| [`AtlasVM-Mali-v1.0.0.apk`](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.0.0-mali/AtlasVM-Mali-v1.0.0.apk) | 63,134,653 B | `d2cf4b5676b53cae4d7c0953106b75d522db2ec087a93f4d9c51ae80bc361a48` | Mali 二改版安装包 |
+| [`VM3D-modified-driver.zip`](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.0.0-mali/VM3D-modified-driver.zip) | 55,973,418 B | `15c1f2b2911ccc2a545a406465b548089490ba7dbc180c37806a2d9d4c5bd60b` | 改版 VM3D 驱动（改过 INF 的 VMware SVGA 3D 驱动，`vm3d.inf` 含 `PCI\VEN_10DE&DEV_1C03`；`VM3D/W64` 供 Win7 x64 使用）；ZIP 便于 Win7 直接解压 |
+| [`VM3D-modified-driver.7z`](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.0.0-mali/VM3D-modified-driver.7z) | 32,786,337 B | `426c30ba018beadde093bfaa8d98a1824296a0bd6977aa6b90450209ef6c7765` | 同上驱动（原始 7z 包，同样 82 个文件），体积更小 |
 
 ### 三步启动
 
-1. **下载安装**：到 [Releases](../../releases) 或直接下载 [`release/AtlasVM-Mali-v1.0.0.apk`](release/AtlasVM-Mali-v1.0.0.apk)（SHA-256 见 [`release/SHA256SUMS.txt`](release/SHA256SUMS.txt)）。若手机已装官方版 AtlasVM，因签名不同需先卸载官方版。
+1. **下载**：到 [Releases](https://github.com/citie114514/AtlasVM-Mali/releases/tag/v1.0.0-mali) 下载 `AtlasVM-Mali-v1.0.0.apk` 与 `VM3D-modified-driver.zip`（或直接使用仓库内 [`release/AtlasVM-Mali-v1.0.0.apk`](release/AtlasVM-Mali-v1.0.0.apk)，SHA-256 见 [`release/SHA256SUMS.txt`](release/SHA256SUMS.txt)）。安装 APK；若手机已装官方版 AtlasVM，因签名不同需先卸载官方版。
 2. **授予 root**：打开 AtlasVM，在 SukiSU Nova / KernelSU / Magisk 的「超级用户」中允许 AtlasVM 的 root 请求（实测需在 SukiSU Nova 里手动打开它的「超级用户」开关）；首次可能需要在应用内完成「部署环境」并选择/导入 Windows 镜像。
 3. **启动**：保持原版默认启动参数，主页点「启动虚拟机」→ 等待 Windows 7 启动 → 点「进入」查看桌面。输入法图标在显示页角落，点开可向 guest 发送文本。
 
@@ -214,7 +224,56 @@ AtlasVM 应用进程（uid 10284）
 - QEMU 日志中的 `MESA: warning: kbase: KBASE_IOCTL_MEM_EXEC_INIT failed: Operation not permitted` 在本次实测中不影响运行；
 - 系统省电策略可能杀掉后台/虚拟机，建议：允许自启动、电池策略设为「无限制」、使用期间保持前台；
 - 这是重签名二改包，**无法直接覆盖安装官方版 AtlasVM**；卸载重装后需重新授权 root；
-- 仅支持 arm64 Android；Windows 镜像、VM3D 驱动、Root 管理器等第三方组件不随本仓库分发。
+- 仅支持 arm64 Android；Windows 镜像、Root 管理器等第三方组件不随本仓库分发（改版 VM3D 驱动见 Release 附件）。
+
+## 查看日志 / 启动失败排查
+
+启动失败分两段看日志：**应用/部署阶段**在 logcat，**QEMU 运行阶段**在 `files/qemu/runtime/qemu.log`。
+
+**一键收集（PC 上运行，需 adb 且设备 root 可用）**
+
+```sh
+bash scripts/collect-logs.sh
+```
+
+脚本会把 `qemu.log`、`dbus.log`、相关 logcat、crash buffer、进程、`/dev/mali0` 属性、运行时文件列表收集到 `atlasvm-mali-logs-<时间>/` 目录，并打印 `qemu.log` 末尾与关键 logcat。
+
+**手动查看（不用脚本）**
+
+```sh
+# 1) QEMU / panvk / shim 日志（启动失败最关键；实时跟踪用 tail -f）
+adb shell su -c 'tail -n 200 /data/user/0/com.luo.atlasvm.qemudbus/files/qemu/runtime/qemu.log'
+
+# 2) D-Bus 守护日志（显示/音频连接问题）
+adb shell su -c 'cat /data/user/0/com.luo.atlasvm.qemudbus/files/qemu/runtime/dbus.log'
+
+# 3) 应用/部署阶段日志（先 adb logcat -c，再在手机上点启动）
+adb logcat -d -v time | grep -E 'AtlasVM|QemuDbusClient|QemuAudioPlayer|QemuEnvironment|AndroidRuntime'
+
+# 3b) Java 崩溃 / VerifyError
+adb logcat -b crash -d -v time
+
+# 4) 进程是否起来、镜像路径与启动参数
+adb shell su -c 'ps -A -o PID,RSS,ARGS | grep -E "qemu-system|ld-linux|dbus-daemon-android"'
+adb shell su -c 'cat /data/user/0/com.luo.atlasvm.qemudbus/files/qemu/qemu-vm-image.path; echo; cat /data/user/0/com.luo.atlasvm.qemudbus/files/qemu/qemu-start-args.conf'
+```
+
+**启动失败先看这几条**
+
+| 日志 / 现象 | 含义 |
+|---|---|
+| 主页「环境状态未知」/ 点启动没反应 | AtlasVM 未获得 root：在 KernelSU / SukiSU Nova「超级用户」里打开它的开关 |
+| `所选路径不是可读取的镜像文件` | 镜像不可读或放在别的 App 私有目录；用应用内「选镜像/导入」重新选择 |
+| `qemu.log` 不存在或为空、`runtime/` 没有 | 没跑到 QEMU 阶段：看 logcat（多为 root 未授权、镜像校验失败、未部署运行时） |
+| `QEMU 环境操作失败` + `IOException`（logcat） | 部署/启动阶段失败，看后面具体 message |
+| `KBASE_IOCTL_MEM_EXEC_INIT failed: Operation not permitted` | 仅告警，实测不影响运行 |
+| `[shim] preload vkCreateDevice: asked 48 kept 34 -> 0` + `[shim] vkCreateDevice -> 0` | 正常：DXVK 已在 panvk-kbase 上创建 Vulkan 设备 |
+| `[shim] dlopen failed: libvulkan_panfrost_kbase.so` | 运行时缺 panvk 库；用本仓库 APK 重新部署运行时 |
+| `[shim] vkCreateDevice -> -1/-3/-9` | Vulkan 设备创建失败：`/dev/mali0` 权限、GPU 支持或内核 kbase 不兼容 |
+| `kb_ioctl` / `Unknown ioctl` / `failed to open /dev/mali0` | 可能不是 Mali kbase 或内核接口不兼容 |
+| logcat `FATAL EXCEPTION` / `VerifyError` / `ClassNotFoundException` | APK 或运行时异常：从本仓库 Release 重新下载安装 |
+
+完整说明、一键脚本、手动命令与 Issue 需附材料见 **[docs/LOGS.md](docs/LOGS.md)**。
 
 ## 为什么不开源
 
@@ -228,6 +287,8 @@ AtlasVM 原版是闭源软件。本仓库只是它的 Mali 适配版分发渠道
 - [工作原理（不含源码）](docs/HOW-IT-WORKS.md)
 - 完整技术栈见上文 [完整技术栈](#完整技术栈)
 - [更新日志](docs/CHANGELOG.md)
+- [日志查看与启动失败排查](docs/LOGS.md)
+- 一键抓日志脚本：[`scripts/collect-logs.sh`](scripts/collect-logs.sh)
 
 ## 致谢与声明
 

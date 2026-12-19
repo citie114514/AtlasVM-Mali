@@ -38,7 +38,7 @@
 Aero 需要 guest 内正确识别显卡并启用 DWM：
 
 1. 确认启动参数里有 `-vga none` 与 `-device nvidia-gtx-1060,vgamem_mb=128,dxvk=on`；
-2. 确认 Windows 7 内已安装 **改版 VM3D 驱动**（设备管理器 → 显示适配器应显示为 NVIDIA GeForce GTX 1060，而不是「标准 VGA 图形适配器」）；
+2. 确认 Windows 7 内已安装 **改版 VM3D 驱动**（见 [Releases](https://github.com/citie114514/AtlasVM-Mali/releases/tag/v1.0.0-mali) 附件 `VM3D-modified-driver.zip` / `.7z`，解压后用 `VM3D\W64` 目录；设备管理器 → 显示适配器应显示为 NVIDIA GeForce GTX 1060，而不是「标准 VGA 图形适配器」）；
 3. 安装驱动后需重启 Windows 7；然后桌面右键 → 个性化 → 选择 Aero 主题；
 4. 确认没有装 VirtualBox Guest Additions / 原版 VMware Tools 抢占显示驱动。
 
@@ -87,4 +87,4 @@ CPU 仍是 TCG 软件模拟，图形链路是 D3D → DXVK → 多层转译 → 
 
 ### Q15：提 Issue 需要提供什么？
 
-请提供：机型 / SoC / GPU（`adb shell getprop ro.product.model`、`ro.board.platform`、`/dev/mali0` 是否存在）、Android 版本、root 管理器与版本、`qemu.log`（去掉敏感信息）、应用主页报错截图。注意不要公开自己 Windows 镜像里的个人数据。
+请提供：机型 / SoC / GPU（`adb shell getprop ro.product.model`、`ro.board.platform`、`/dev/mali0` 是否存在）、Android 版本、root 管理器与版本、`qemu.log`（去掉敏感信息）、应用主页报错截图。推荐直接运行 `bash scripts/collect-logs.sh` 一键收集（详见 [LOGS.md](LOGS.md)），把生成的目录压缩后附上。注意不要公开自己 Windows 镜像里的个人数据。

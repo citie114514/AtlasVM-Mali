@@ -7,7 +7,7 @@
 - Android arm64 手机，Mali GPU，root 可用（`su -c id` 返回 `uid=0`）；
 - 建议 8 GB 内存；至少 4 GB 空闲存储（Windows 镜像越大占用越多）；
 - 自备 Windows 7 x64 镜像（VMDK / VHD / qcow2 / raw 均可，由 AtlasVM 导入；本仓库**不包含** Windows 镜像）；
-- 改版 VM3D 驱动（见下文第 3 节；来自 AtlasVM 社区，需要自备）。
+- 改版 VM3D 驱动（见下文第 3 节；**已放在本仓库 Release 附件**：`VM3D-modified-driver.zip` / `VM3D-modified-driver.7z`，直接下载即可）。
 
 ## 1. 安装 APK
 
@@ -51,11 +51,19 @@ AtlasVM 原版教程（B 站 av117727603724752，UP：听书先生PC）的做法
 
 ### 3.3 guest 内安装改版 VM3D 驱动
 
-AtlasVM 的假显卡枚举为 **NVIDIA GeForce GTX 1060（PCI `10de:1c03`）**，但实际硬件模型是 VMware SVGA 3D。Windows 原版 VMware 驱动只匹配 `15ad:0405`，所以需要**改过 INF 的 VM3D 驱动**（社区作者改版，把 NVIDIA/AMD 假卡 ID 写进 `vm3d.inf`；来自 AtlasVM 社区/原版教程提供的 `VM3D.7z`）：
+AtlasVM 的假显卡枚举为 **NVIDIA GeForce GTX 1060（PCI `10de:1c03`）**，但实际硬件模型是 VMware SVGA 3D。Windows 原版 VMware 驱动只匹配 `15ad:0405`，所以需要**改过 INF 的 VM3D 驱动**（社区作者改版，把 NVIDIA/AMD 假卡 ID 写进 `vm3d.inf`）。
+
+**本仓库已在 [Release v1.0.0-mali](https://github.com/citie114514/AtlasVM-Mali/releases/tag/v1.0.0-mali) 的附件中提供该驱动**：
+
+- [`VM3D-modified-driver.zip`](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.0.0-mali/VM3D-modified-driver.zip)（55.97 MB，Windows 7 可直接解压；SHA-256 `15c1f2b2911ccc2a545a406465b548089490ba7dbc180c37806a2d9d4c5bd60b`）
+- [`VM3D-modified-driver.7z`](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.0.0-mali/VM3D-modified-driver.7z)（32.79 MB，原始 7z 包，内容相同；SHA-256 `426c30ba018beadde093bfaa8d98a1824296a0bd6977aa6b90450209ef6c7765`）
+- 解压后得到 `VM3D/` 目录（共 82 个文件，含 `W32/` 与 `W64/`）；**Windows 7 x64 使用 `VM3D/W64/`**，其中 `vm3d.inf` 已包含 `PCI\VEN_10DE&DEV_1C03`（NVIDIA GTX 1060）等假卡 ID。
+
+安装步骤：
 
 1. 首次以默认参数启动 Windows 7（此时显示适配器通常是「标准 VGA 图形适配器」，Aero 不可用）；
-2. 把改版 VM3D 驱动文件夹（含 `vm3d.inf`、`vm3dmp.sys`、`vm3dum64.dll` 等）放进 guest：可拷到 U 盘/ISO 挂载，或压成 zip 后通过网盘/HTTP 下载到 guest 内；
-3. guest 内：设备管理器 → 显示适配器 → 右键「标准 VGA 图形适配器」→ 更新驱动程序 → 浏览计算机以查找驱动程序 → 指向 VM3D 文件夹（包含 `W64`/`vm3d.inf` 的目录）→ 安装（如提示未签名，选「始终安装此驱动程序软件」）；
+2. 解压附件 `VM3D-modified-driver.zip`，把得到的 `VM3D` 文件夹（含 `vm3d.inf`、`vm3dmp.sys`、`vm3dum64.dll` 等）放进 guest：可拷到 U 盘/ISO 挂载、共享目录，或通过网盘/HTTP 下载到 guest 内；
+3. guest 内：设备管理器 → 显示适配器 → 右键「标准 VGA 图形适配器」→ 更新驱动程序 → 浏览计算机以查找驱动程序 → 指向 `VM3D\W64`（含 `vm3d.inf` 的目录）→ 安装（如提示未签名，选「始终安装此驱动程序软件」）；
 4. **重启 Windows 7**。设备管理器里显示适配器应显示为 NVIDIA GeForce GTX 1060（VM3D）；
 5. 桌面右键 → 个性化 → 选择 Aero 主题（如 Windows 7 / 建筑 / 风景等），确认窗口边框呈现半透明玻璃效果；必要时在「系统 → 高级系统设置 → 性能」中勾选「启用 Aero Peek」等。
 
