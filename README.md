@@ -305,7 +305,7 @@ adb shell su -c 'cat /data/user/0/com.luo.atlasvm.qemudbus/files/qemu/qemu-vm-im
 
 ## 开源与源码
 
-本项目采用 **MIT 许可证**（见 [LICENSE](LICENSE)）。仓库内容：
+本项目采用 **MIT 许可证**（见 [LICENSE](LICENSE)；许可证覆盖范围见 [NOTICE.md](NOTICE.md)）。仓库内容：
 
 | 路径 | 内容 |
 |---|---|
@@ -350,6 +350,6 @@ python tools/build_mali_apk.py \
 - **改版 VM3D 驱动**：修改 INF 以适配 NVIDIA 假卡的 VMware SVGA 3D 驱动作者；
 - **QEMU / DXVK / Mesa / Vulkan** 等上游项目。
 
-本仓库中由本项目作者编写的源码以 MIT 许可证发布，详见 [LICENSE](LICENSE)。
+本仓库中由本项目作者编写的源码以 MIT 许可证发布，详见 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)（范围说明）。
 
 本项目与 AtlasVM 原作者、Mesa、funnymdzz 等均无隶属或官方背书关系；安装包仅供学习、研究与个人体验使用，请勿用于商业分发。Windows 是 Microsoft 的商标，本项目不分发 Windows。

@@ -6,6 +6,7 @@
 > 仓库**不附带**原版 AtlasVM APK（它是闭源软件，请自备，见 [README](../README.md#安装与使用简要) 里的原版获取方式）。
 > 构建脚本的输入是「原版 APK + 本目录源码 + Mali 运行时」，输出是可直接安装的 AtlasVM-Mali APK。
 > 仓库也不附带任何第三方二进制（panvk-kbase、QEMU、DXVK、VM3D 驱动），见下文「运行时」一节。
+> 许可：本项目代码 MIT（[LICENSE](../LICENSE)），覆盖范围见 [NOTICE.md](../NOTICE.md)。
 
 ## 目录结构
 
