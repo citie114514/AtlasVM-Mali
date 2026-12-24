@@ -1,6 +1,6 @@
-# 工作原理（不含源码）
+# 工作原理（附源码索引）
 
-> 本仓库不公开源码、补丁脚本或构建流程。本文只做架构层面的说明，帮助使用者理解「为什么 Mali 上能开 Aero」以及出了问题该看哪里。
+> 本文做架构层面的说明，帮助使用者理解「为什么 Mali 上能开 Aero」以及出了问题该看哪里；每一处改动对应的源码文件见文末「[源码索引](#源码索引)」与 [src/README.md](../src/README.md)。
 
 ## 原版 AtlasVM 的渲染链路
 
@@ -47,7 +47,9 @@ Mali GPU（当前 panvk-kbase 驱动支持 CSF v10 的 Mali-G610 / G710；实测
 
 - 启动脚本把 Vulkan ICD 环境变量指向 `panvk_shim.json`，并把 shim 仅预加载给 QEMU 进程（不污染 `dbus-daemon-android` 等 Android 组件）；
 - 绕过了应用对「APK 内置运行时压缩包」的哈希校验（因为运行时里加入了 panvk 相关文件），其余运行时文件保持原版；
-- 应用 UI、显示/音频/输入/网络逻辑、默认启动参数、配置与镜像管理全部保持原版，未做修改。
+- v1.1.0 起修了输入层：`sendTextToGuest` 改为 ASCII→QEMU qnum（XT set1）映射，`setComposingText`/`commitText` 按 composing 公共前缀做增量差分（删后缀→Bksp，加后缀→字符）；
+- v1.2.0 起在「虚拟机设置」页顶部注入了一条「Mali 高级设置」开关栏：自定义 QEMU 参数、多 CD-ROM（多 ISO）列表、`mali-enabled` 总开关，并由 `augmentStartupArgs()` 把参数/ISO 追加到原版启动参数之后；
+- 其余保持原版：显示（D-Bus）/音频（D-Bus → AudioTrack）/网络（e1000 + user NAT）/默认启动参数/配置与镜像管理。
 
 ## guest 侧：为什么 Windows 7 能认出 GTX 1060 并开 Aero
 
@@ -73,3 +75,15 @@ Mali GPU（当前 panvk-kbase 驱动支持 CSF v10 的 Mali-G610 / G710；实测
 - 应用日志（logcat）：`adb logcat | grep -E 'AtlasVM|QemuDbusClient'`
 - 运行时目录：`/data/user/0/com.luo.atlasvm.qemudbus/files/qemu/`（含 `icd/`、`lib/`、`qemu-system-x86_64` 等）
 - 会话配置：`/data/user/0/com.luo.atlasvm.qemudbus/files/vm-setup.properties`、`qemu-start-args.conf`（由应用写入；一般不需要手动改）
+
+## 源码索引
+
+| 改动 | 源码 |
+| --- | --- |
+| panvk 兼容层（ICD 应答 + `LD_PRELOAD` 拦 `vkCreateDevice`） | [`src/native/vk_shim.c`](../src/native/vk_shim.c)、[`supported_exts.inc`](../src/native/supported_exts.inc)、[`src/icd/panvk_shim.json`](../src/icd/panvk_shim.json) |
+| 启动脚本改 `VK_ICD_FILENAMES` / `LD_PRELOAD`、把 panvk-kbase + shim 塞进运行时 zip、绕过 zip 哈希校验 | [`tools/patch_atlasvm_mali.py`](../tools/patch_atlasvm_mali.py) |
+| `QemuEnvironment.start()` 调 `MaliExtras.augmentStartupArgs()`、`deploy()` 跳过 zip 哈希校验 | [`src/smali/.../QemuEnvironment.smali`](../src/smali/smali_classes3/com/luo/atlasvm/qemudbus/QemuEnvironment.smali) |
+| 输入修复（ASCII→qnum、composing 差分） | [`MaliInputHelper.java`](../src/java/com/luo/atlasvm/qemudbus/MaliInputHelper.java)、[`MainActivity.smali`](../src/smali/smali_classes3/com/luo/atlasvm/qemudbus/MainActivity.smali)、[`MainActivity$KeyboardDisplayView$1.smali`](../src/smali/smali_classes3/com/luo/atlasvm/qemudbus/MainActivity$KeyboardDisplayView$1.smali) |
+| 「Mali 高级设置」开关栏、自定义参数、多 ISO、总开关 | [`MaliExtras.java`](../src/java/com/luo/atlasvm/qemudbus/MaliExtras.java)、`MainActivity.smali` |
+| VK 检测文案 | [`MiuixUiKt.smali`](../src/smali/smali_classes3/com/luo/atlasvm/qemudbus/MiuixUiKt.smali) |
+| 一键构建 / smali 汇编 | [`tools/build_mali_apk.py`](../tools/build_mali_apk.py)、[`src/java/SmaliAssemble.java`](../src/java/SmaliAssemble.java) |

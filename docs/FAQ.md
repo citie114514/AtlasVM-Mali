@@ -107,7 +107,13 @@ v1.2.0-beta 已修复：检测改用 Mali 的 `icd/panvk_shim.json`（`VK_ICD_FI
 
 ### Q14：能否提供源码 / 补丁 / 构建脚本？
 
-不能。AtlasVM 原版闭源，本仓库只发布安装包与文档，不提供源码、二进制补丁或构建流程。
+能，本项目已开源（MIT）。全部改动都在仓库里：
+
+- 源码说明与目录表：[src/README.md](../src/README.md)（Java 扩展、`vk_shim.c`、改过的 4 个 smali 等）；
+- 运行时补丁：[tools/patch_atlasvm_mali.py](../tools/patch_atlasvm_mali.py)；
+- 一键构建：[tools/build_mali_apk.py](../tools/build_mali_apk.py)（apktool → javac/d8 → 汇编 classes3.dex → 重打包 → zipalign/apksigner）。
+
+仓库不附带原版 AtlasVM APK（原版闭源，请自备）与第三方二进制（panvk-kbase、QEMU、DXVK 等）；`src/smali/` 里只有本项目改动过的那 4 个文件的反编译副本，仅供学习研究与互操作性，权利归原版作者。
 
 ### Q15：提 Issue 需要提供什么？
 

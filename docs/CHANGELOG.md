@@ -1,5 +1,13 @@
 # 更新日志
 
+## 源码开源（2026-12-25）
+
+- **仓库转为开源（MIT）**：新增 `src/`（`MaliExtras.java`、`MaliInputHelper.java`、`SmaliAssemble.java`、`vk_shim.c`、`supported_exts.inc`、`icd/panvk_shim.json`、改过的 4 个 smali）、`tools/patch_atlasvm_mali.py`、`tools/build_mali_apk.py`、`src/README.md`、`LICENSE`、`.gitignore`。
+- **一键构建**：`python tools/build_mali_apk.py --orig <原版APK> --runtime <runtime目录> --apktool apktool.jar --out dist/AtlasVM-Mali.apk`（补丁 → apktool 解包 → 覆盖 smali → javac/d8 → 汇编 classes3.dex → 重打包 → zipalign + apksigner）。
+- **可复现性**：用发布 v1.2.0-beta 时的同一份原版 APK 与 runtime 构建，产物除 `META-INF/` 签名外与 `release/AtlasVM-Mali-v1.2.0-beta.apk` 逐条目字节一致（`classes3.dex`、`classes5.dex`、`assets/qemu-arm64-static.zip` 等全部相同）。
+- 文档：README（「开源与源码」一节、二改差异表、徽章）、[FAQ Q14](FAQ.md)、[HOW-IT-WORKS](HOW-IT-WORKS.md)（加源码索引）同步更新。
+- 本条目**没有 APK 变更**，Releases 中的 v1.2.0-mali-beta 仍是最新安装包。
+
 ## v1.2.0-mali-beta（2026-12-19）测试版：高级设置 + Vulkan 检测修复
 
 - **自定义 QEMU 参数**：在「虚拟机设置」页顶部新增「Mali 高级设置」开关栏；点击文字打开对话框，可编辑追加到原版启动参数末尾的自定义参数（逐行 argv，`#` 注释）。最终参数会写入 `files/qemu-start-args.conf`，重启虚拟机后生效。

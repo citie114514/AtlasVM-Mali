@@ -1,0 +1,4 @@
+{
+  "ICD": { "api_version": "1.4.352", "library_arch": "64", "library_path": "libvulkan_panvk_shim.so" },
+  "file_format_version": "1.0.1"
+}

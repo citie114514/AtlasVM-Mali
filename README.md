@@ -7,6 +7,7 @@
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84?logo=android&logoColor=white)
 ![GPU](https://img.shields.io/badge/GPU-Mali%20%C2%B7%20panvk--kbase-orange)
 ![Base](https://img.shields.io/badge/base-AtlasVM%20%C2%B7%20closed%20source-blue)
+![Source](https://img.shields.io/badge/source-open%20%C2%B7%20MIT-green)
 ![Status](https://img.shields.io/badge/Aero-Working-brightgreen)
 
 </div>
@@ -28,7 +29,7 @@
 - 原版默认的 `nvidia-gtx-1060,vgamem_mb=128,dxvk=on` 假显卡参数保持不变，guest 内 DXVK 的 Direct3D 调用经 panvk-kbase 落到 `/dev/mali0`；
 - guest 内配合改版 VM3D（改过 INF 的 VMware SVGA 3D 驱动）让 Windows 7 认出 NVIDIA GTX 1060，从而具备启用桌面窗口管理器（DWM）/ Aero 的条件。
 
-**本仓库只发布安装包、改版 VM3D 驱动附件和文档，不包含源码，也不提供补丁脚本**：AtlasVM 本身闭源、未开放源码，本项目是它的修改版分发仓库，而非开源项目。
+**本项目已开源（MIT）**：本仓库除安装包与文档外，还包含全部改动的源码——Java 扩展、panvk 兼容层 C 源码、改过的 smali，以及把原版 APK 变成 Mali 版的补丁与一键构建脚本，见 [src/README.md](src/README.md)。原版 AtlasVM 本身闭源，仓库不分发原版 APK（构建时需自备），见下文「[开源与源码](#开源与源码)」。
 
 ## 实测状态
 
@@ -78,7 +79,7 @@ panvk-kbase（libvulkan_panfrost_kbase.so；Mesa 26.2.0-devel；funnymdzz/mesa k
 | 内存 | 设备可见 7.6 GB；guest 分配 1 GB |
 | Host 图形接口 | 不使用 Android EGL/Vulkan HAL；QEMU 直接在 glibc 进程内加载 `libvulkan.so.1` 与 glibc 版 panvk ICD |
 
-### 2. Android 应用层（AtlasVM 原版，闭源，基本未改）
+### 2. Android 应用层（AtlasVM 原版闭源；本项目改动的源码见 [src/](src/README.md)）
 
 | 组件 | 说明 |
 |---|---|
@@ -118,7 +119,7 @@ panvk-kbase（libvulkan_panfrost_kbase.so；Mesa 26.2.0-devel；funnymdzz/mesa k
 | Guest 显卡驱动 | **改版 VM3D**（改过 INF 的 VMware SVGA 3D 驱动） | `vm3d.inf` 加入 `PCI\VEN_10DE&DEV_1C03` 等 NVIDIA/AMD 假卡 ID；安装后设备管理器显示 GTX 1060，DWM/Aero 可用 Direct3D 9。**下载：[VM3D-modified-driver.zip](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.0.0-mali/VM3D-modified-driver.zip) · [VM3D-modified-driver.7z](https://github.com/citie114514/AtlasVM-Mali/releases/download/v1.0.0-mali/VM3D-modified-driver.7z)** |
 | D3D → Vulkan | **DXVK 3.1.1**（AtlasVM 运行时内置） | [doitsujin/dxvk v3.1.1](https://github.com/doitsujin/dxvk/releases/tag/v3.1.1)；`libdxvk_d3d9.so.0`、`libdxvk_d3d10core.so.0`、`libdxvk_d3d11.so.0`、`libdxvk_dxgi.so.0`、`libdxvk_d3d8.so.0` |
 | Vulkan Loader | `libvulkan.so.1`（AtlasVM 运行时内置，glibc） | [KhronosGroup/Vulkan-Loader](https://github.com/KhronosGroup/Vulkan-Loader)（头文件 [Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers)）；通过 ICD JSON 加载 `libvulkan_panvk_shim.so` |
-| 兼容层（shim） | `libvulkan_panvk_shim.so` + `icd/panvk_shim.json`（本项目自研，闭源） | 作为 ICD 时拦截 `vkGetPhysicalDeviceFeatures(2)`，把 DXVK 必选的 Vulkan feature / pNext 链节点填 `true`；同时以 `LD_PRELOAD` 拦 `vkCreateDevice`，只保留 panvk 实际支持的扩展（实测 DXVK 请求 48 个 → 保留 34 个）并清零 pNext feature 链 |
+| 兼容层（shim） | `libvulkan_panvk_shim.so` + `icd/panvk_shim.json`（本项目自研，MIT，源码 [`src/native/vk_shim.c`](src/native/vk_shim.c)） | 作为 ICD 时拦截 `vkGetPhysicalDeviceFeatures(2)`，把 DXVK 必选的 Vulkan feature / pNext 链节点填 `true`；同时以 `LD_PRELOAD` 拦 `vkCreateDevice`，只保留 panvk 实际支持的扩展（实测 DXVK 请求 48 个 → 保留 34 个）并清零 pNext feature 链 |
 | 真实 Vulkan 驱动 | `libvulkan_panfrost_kbase.so` | Mesa panvk 的 **kbase 后端**；来自 **[funnymdzz/mesa release `kbase-v0.1.2`](https://github.com/funnymdzz/mesa/releases/tag/kbase-v0.1.2)**（`mesa-panvk-kbase-ubuntu2604_26.2.0.devel+git4e5323ef35dc-1_arm64.deb`，Mesa **26.2.0-devel**，glibc aarch64）；上游 [Mesa](https://gitlab.freedesktop.org/mesa/mesa)；`vulkaninfo --summary` 识别为 `Mali-G610 MC6 / DRIVER_ID_MESA_PANVK` |
 | 内核接口 | `/dev/mali0`（Mali kbase ioctl） | `KBASE_IOCTL_MEM_EXEC_INIT` 返回 EPERM 仅告警，不影响运行 |
 | 成功判据日志 | `[shim] real ICD loaded …` / `[shim] preload vkCreateDevice: asked 48 kept 34 -> 0` / `[shim] vkCreateDevice -> 0` | 记录在 `files/qemu/runtime/qemu.log` |
@@ -166,14 +167,20 @@ AtlasVM 应用进程（uid 10284）
   - `vm-setup.properties`：应用配置
 - 会话 socket：`/data/user/0/com.luo.atlasvm.qemudbus/cache/qemu-session-bus.sock`
 
-### 10. 相对原版的二改差异（仅 GPU 相关）
+### 10. 相对原版的二改差异（摘要；逐项源码见 [src/README.md](src/README.md)）
+
+**GPU 后端（v1.0.0）**
 
 1. 内置运行时压缩包新增 3 个文件：`lib/libvulkan_panfrost_kbase.so`、`lib/libvulkan_panvk_shim.so`、`icd/panvk_shim.json`；
 2. `qemu-dbus-start.sh`：ICD 从 `icd/turnip.json` 指向 `icd/panvk_shim.json`，并仅对 `qemu-launcher` 那一行加 `LD_PRELOAD`（不污染 `dbus-daemon-android`）；
-3. APK 内 `classes3.dex` 一处 4 字节补丁，跳过运行时压缩包的哈希校验（否则替换内置运行时会报「APK 内置 QEMU 压缩包校验失败」），并重算该 dex 的头部校验；
-4. 其余 APK 条目（AndroidManifest、resources、图标、其余 dex）与运行时文件保持原版；重新 `zipalign` 并使用开发密钥重新签名（v2/v3）。
+3. `QemuEnvironment.deploy()` 的运行时压缩包哈希校验改为跳过（否则替换内置运行时会报「APK 内置 QEMU 压缩包校验失败」）；
+4. 重新 `zipalign` 并使用开发密钥重新签名（v2/v3）。
 
-除此之外，应用 UI、显示、音频、输入、网络、启动参数与配置逻辑均未改动。
+**输入层（v1.1.0）**：`sendTextToGuest` 改为 ASCII→QEMU qnum（XT set1）映射；`setComposingText`/`commitText` 按 composing 公共前缀增量发送（`MaliInputHelper` + `classes5.dex`）。
+
+**设置页扩展（v1.2.0）**：「虚拟机设置」页顶部注入「Mali 高级设置」开关栏——自定义 QEMU 参数、多 CD-ROM（多 ISO）列表、`mali-enabled` 总开关；`augmentStartupArgs()` 把参数与 ISO 追加到原版启动参数之后；VK 检测改走 `icd/panvk_shim.json`。
+
+其余（AndroidManifest、resources、图标、其余 dex、其余运行时文件、显示/音频/网络/默认启动参数）保持原版。
 
 ## 安装与使用（简要）
 
@@ -296,16 +303,41 @@ adb shell su -c 'cat /data/user/0/com.luo.atlasvm.qemudbus/files/qemu/qemu-vm-im
 
 完整说明、一键脚本、手动命令与 Issue 需附材料见 **[docs/LOGS.md](docs/LOGS.md)**。
 
-## 为什么不开源
+## 开源与源码
 
-AtlasVM 原版是闭源软件。本仓库只是它的 Mali 适配版分发渠道，因此同样不公开源码、不提供二进制补丁脚本与构建流程；只发布可直接安装的 APK 与使用文档。APK 内原版 AtlasVM 组件及其运行时（QEMU、DXVK 等）的权利归各自作者所有。
+本项目采用 **MIT 许可证**（见 [LICENSE](LICENSE)）。仓库内容：
+
+| 路径 | 内容 |
+|---|---|
+| [`src/java/`](src/java/) | `MaliInputHelper.java`（v1.1.0 输入修复）、`MaliExtras.java`（v1.2.0 高级设置/多 ISO/总开关）、`SmaliAssemble.java`（smali→dex 汇编工具）、编译期 stub |
+| [`src/native/`](src/native/) | panvk 兼容层 `vk_shim.c` + 扩展白名单 `supported_exts.inc` |
+| [`src/icd/`](src/icd/) | `panvk_shim.json`（兼容层 ICD 清单） |
+| [`src/smali/`](src/smali/) | 改过的 4 个 smali（`MainActivity`、`MainActivity$KeyboardDisplayView$1`、`MiuixUiKt`、`QemuEnvironment`） |
+| [`tools/patch_atlasvm_mali.py`](tools/patch_atlasvm_mali.py) | 运行时补丁：改 `qemu-dbus-start.sh`、把 panvk-kbase + shim 塞进 `assets/qemu-arm64-static.zip`、绕过 `deploy()` 的 zip 哈希校验 |
+| [`tools/build_mali_apk.py`](tools/build_mali_apk.py) | 一键构建：补丁 → apktool 解包 → 覆盖 smali → javac/d8 → 汇编 classes3.dex → 重打包 → zipalign + 签名 |
+| [`src/README.md`](src/README.md) | 每个文件改了什么、`runtime/` 目录结构、shim 编译方法、构建依赖与可复现性说明 |
+
+**怎么构建**（需要 JDK、Android SDK build-tools、`apktool.jar`、自备的原版 AtlasVM APK，以及自备的 `runtime/` 目录）：
+
+```bash
+python tools/build_mali_apk.py \
+    --orig    /path/to/AtlasVM-original.apk \
+    --runtime runtime \
+    --apktool /path/to/apktool.jar \
+    --out     dist/AtlasVM-Mali.apk
+```
+
+用同一份原版 APK 与 runtime 构建，产物与 `release/AtlasVM-Mali-v1.2.0-beta.apk` 除签名外逐条目字节一致（详见 [src/README.md](src/README.md#可复现性)）。
+
+**仓库不包含**（权利归各自作者）：AtlasVM 原版 APK 及其运行时/UI 代码（闭源，`src/smali/` 里只有本项目改动过的那 4 个文件的反编译副本，仅供学习研究与互操作性）；第三方二进制 panvk-kbase、QEMU、DXVK、Mesa、改版 VM3D 驱动（见 Releases 附件与各自来源）。由本源码构建出的 APK 再分发前请自行确认原版 AtlasVM 与第三方组件的授权条件。
 
 ## 文档
 
 - [安装与首次使用](docs/INSTALL.md)
 - [常见问题 FAQ](docs/FAQ.md)
 - [兼容性与 Mali/联发科说明](docs/COMPATIBILITY.md)
-- [工作原理（不含源码）](docs/HOW-IT-WORKS.md)
+- [工作原理（附源码索引）](docs/HOW-IT-WORKS.md)
+- [源码说明与构建方法](src/README.md)
 - 完整技术栈见上文 [完整技术栈](#完整技术栈)
 - [更新日志](docs/CHANGELOG.md)
 - [日志查看与启动失败排查](docs/LOGS.md)
@@ -317,5 +349,7 @@ AtlasVM 原版是闭源软件。本仓库只是它的 Mali 适配版分发渠道
 - **panvk-kbase / Mesa panvk**：funnymdzz 的 kbase 构建及 Mesa 上游项目；
 - **改版 VM3D 驱动**：修改 INF 以适配 NVIDIA 假卡的 VMware SVGA 3D 驱动作者；
 - **QEMU / DXVK / Mesa / Vulkan** 等上游项目。
+
+本仓库中由本项目作者编写的源码以 MIT 许可证发布，详见 [LICENSE](LICENSE)。
 
 本项目与 AtlasVM 原作者、Mesa、funnymdzz 等均无隶属或官方背书关系；安装包仅供学习、研究与个人体验使用，请勿用于商业分发。Windows 是 Microsoft 的商标，本项目不分发 Windows。
