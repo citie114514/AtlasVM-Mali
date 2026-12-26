@@ -333,6 +333,7 @@ python tools/build_mali_apk.py \
 
 ## 文档
 
+- [TCG 参数、VMVGA 原型与 Mali 验证方法](docs/09-tcg-x64-vmvga.md)
 - [安装与首次使用](docs/INSTALL.md)
 - [常见问题 FAQ](docs/FAQ.md)
 - [兼容性与 Mali/联发科说明](docs/COMPATIBILITY.md)
